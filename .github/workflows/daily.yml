@@ -1,0 +1,40 @@
+# 저장 위치: .github/workflows/daily.yml
+name: KRX 거래대금 상위 50
+
+on:
+  schedule:
+    # GitHub Actions 의 cron 은 UTC 기준. 07:30 UTC = 16:30 한국시간, 월~금
+    - cron: "30 7 * * 1-5"
+  workflow_dispatch: # Actions 탭에서 수동 실행(테스트용)
+    inputs:
+      date:
+        description: "조회 일자 YYYYMMDD (비우면 오늘)"
+        required: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 거래대금 순위 전송
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INPUT_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$INPUT_DATE" ]; then
+            python krx_top_value.py --date "$INPUT_DATE"
+          else
+            python krx_top_value.py
+          fi
