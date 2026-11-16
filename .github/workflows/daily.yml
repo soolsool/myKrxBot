@@ -3,8 +3,9 @@ name: KRX 거래대금 상위 50
 
 on:
   schedule:
-    # GitHub Actions 의 cron 은 UTC 기준. 07:30 UTC = 16:30 한국시간, 월~금
-    - cron: "30 7 * * 1-5"
+    # GitHub Actions 의 cron 은 UTC 기준. 07:37 UTC = 16:37 한국시간, 월~금
+    # 정각·30분은 GitHub 혼잡 시간대라 예약 실행이 누락되기 쉬워 애매한 분을 사용
+    - cron: "37 7 * * 1-5"
   workflow_dispatch: # Actions 탭에서 수동 실행(테스트용)
     inputs:
       date:
