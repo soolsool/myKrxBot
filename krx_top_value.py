@@ -273,12 +273,25 @@ def main() -> int:
         print(f"{date}: 거래 데이터가 없습니다 (휴장일로 보고 전송하지 않음).")
         return 0
 
+    saved_texts: list[str] = []
+
     def deliver(blocks: list[str]) -> None:
         messages = pack_messages(blocks)
-        if args.dry_run:
-            print(html.unescape(re.sub(r"</?b>", "", "\n\n".join(messages))), end="\n\n")
-        else:
+        plain = html.unescape(re.sub(r"</?b>", "", "\n\n".join(messages)))
+        print(plain, end="\n\n")
+        saved_texts.append(plain)
+        if not args.dry_run:
             send_telegram(messages)
+
+    def save_daily_file() -> None:
+        # Muse 가 GitHub 에서 읽어 분석할 수 있도록 순위 텍스트를 파일로도 남긴다.
+        if not saved_texts:
+            return
+        os.makedirs("daily", exist_ok=True)
+        path = os.path.join("daily", f"{date}.txt")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n\n".join(saved_texts) + "\n")
+        print(f"{date}: {path} 저장 완료")
 
     # 직전 영업일 자료 (순위 변동 표시용). 실패해도 순위 자체는 보낸다.
     prev_date, prev_full, prev_error = "", pd.DataFrame(), ""
@@ -299,6 +312,7 @@ def main() -> int:
         print(f"순위 변동 비교 실패: {prev_error}", file=sys.stderr)
         notice = f"⚠️ 전 영업일 비교 자료를 받지 못해 순위 변동은 생략했습니다.\n{prev_error}"
         deliver([html.escape(notice[:3000])])
+        save_daily_file()
         return 1
     in_out = format_in_out_blocks(full, prev_full, date, prev_date)
     if in_out:
@@ -306,6 +320,7 @@ def main() -> int:
         print(f"{date}: 신규 진입·이탈({prev_date} 대비) 전송 완료")
     else:
         print(f"{date}: 신규 진입·이탈 종목 없음")
+    save_daily_file()
     return 0
 
 
